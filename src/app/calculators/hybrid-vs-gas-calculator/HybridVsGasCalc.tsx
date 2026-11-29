@@ -75,10 +75,10 @@ export default function HybridVsGasCalc() {
 
       const missing: string[] = [];
       if (!hybridPrice || isNaN(hp) || hp <= 0) missing.push("hybrid purchase price");
-      if (!gasPrice || isNaN(gp) || gp <= 0) missing.push("gas purchase price");
+      if (!gasPrice || isNaN(gp) || gp <= 0) missing.push("petrol purchase price");
       if (!annualDistance || isNaN(dist) || dist <= 0) missing.push("annual distance");
       if (!hybridEfficiency || isNaN(heff) || heff <= 0) missing.push("hybrid fuel economy");
-      if (!gasEfficiency || isNaN(geff) || geff <= 0) missing.push("gas fuel economy");
+      if (!gasEfficiency || isNaN(geff) || geff <= 0) missing.push("petrol fuel economy");
       if (!fuelPrice || isNaN(fp) || fp <= 0) missing.push("fuel price");
 
       if (missing.length > 0) {

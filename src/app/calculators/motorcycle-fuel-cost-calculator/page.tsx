@@ -20,10 +20,12 @@ export const revalidate = 3600;
 const PETROL = DEFAULT_PETROL_PRICE_AUD_PER_L;
 const per100 = (l100: number) => l100 * PETROL;
 const fill = (litres: number) => litres * PETROL;
+/** Dollars → "11.6c" (cents to one decimal place). */
+const cents = (dollars: number) => `${(dollars * 100).toFixed(1)}c`;
 
 export const metadata: Metadata = {
-  title: "Motorcycle Fuel Calculator: Cost per km & Fill",
-  description: `What does a motorcycle cost to fill or ride 100 km? At ${perLitre(PETROL)}/L (ACCC): a 15 L tank is ${aud(fill(15))}, 5 L/100km is ${aud(per100(5), 2)}/100 km. Trip, commute, bike vs car.`,
+  title: "Motorcycle Fuel Cost: Fill a Tank & per km (AU)",
+  description: `Cost to fill up a motorcycle at the live ACCC petrol price (${perLitre(PETROL)}/L): 15 L tank ${aud(fill(15), 2)}; a 5 L/100km bike costs ${cents(per100(5) / 100)} per km.`,
   alternates: { canonical: "/calculators/motorcycle-fuel-cost-calculator" },
 };
 
@@ -37,6 +39,10 @@ const relatedTools = [
 ];
 
 const faqs = [
+  {
+    question: "How much does it cost to fill up a motorcycle in Australia?",
+    answer: `Tank size × price per litre. Worked example: a 15 L tank at the ACCC five-city average of ${perLitre(PETROL)}/L costs 15 × ${perLitre(PETROL)} = ${aud(fill(15), 2)} to fill from empty. Motorcycle tanks run from about 10 litres on a scooter (${aud(fill(10), 2)}) to 20 litres or more on a large tourer (${aud(fill(20), 2)} for 20 L). Most riders fill from a few litres in the tank, so a typical top-up is a little less than the full-tank figure. Premium unleaded usually costs more per litre than regular; use the price at your servo.`
+  },
   {
     question: "How much does it cost to ride a motorcycle 100 km?",
     answer: `At the ACCC five-city average of ${perLitre(PETROL)}/L: about ${aud(per100(3.5), 2)} for a scooter or learner bike using 3.5 L/100km, ${aud(per100(5), 2)} for a middleweight at 5 L/100km, and ${aud(per100(7), 2)} for a big tourer or sports bike at 7 L/100km. Enter your own bike's figure above for an exact number.`,
@@ -64,10 +70,6 @@ const faqs = [
   {
     question: "Are motorcycles more fuel-efficient than cars?",
     answer: "In terms of fuel used per kilometre, most motorcycles are more efficient than cars: 4–7 L/100km for bikes vs 8–12 L/100km for typical cars. However, some large motorcycle engines (1800cc+ V-twins) can use as much fuel per km as a small car, especially at highway speeds. In terms of fuel used per passenger, motorcycles carry one or two people and use less fuel, making them very efficient for solo commuting."
-  },
-  {
-    question: "How much does it cost to fill a motorcycle tank?",
-    answer: `Motorcycle tanks run from about 10 litres on a scooter to 22 litres or more on a large tourer. At the ACCC five-city average of ${perLitre(PETROL)}/L, filling 10 litres costs ${aud(fill(10), 2)}, 15 litres ${aud(fill(15), 2)} and 20 litres ${aud(fill(20), 2)}. Most riders fill from a few litres in the tank, so a typical top-up is a little less than the full-tank figure. Premium unleaded usually costs more per litre than regular; use the price at your servo.`
   },
 ];
 
@@ -108,7 +110,7 @@ export default function MotorcycleFuelCostPage() {
         prices. Pick a bike type or enter your own L/100km (or MPG).
       </p>
       <AnswerFirst
-        question="what does a motorcycle cost in fuel?"
+        question="how much does it cost to fill up a motorcycle?"
         points={[
           <>Fill a 15 L tank: <strong>{aud(fill(15), 2)}</strong> (10 L: {aud(fill(10), 2)}; 20 L: {aud(fill(20), 2)}).</>,
           <>Per 100 km: <strong>{aud(per100(5), 2)}</strong> at 5 L/100km (scooter at 3.5: {aud(per100(3.5), 2)}; tourer at 7: {aud(per100(7), 2)}).</>,
@@ -116,9 +118,9 @@ export default function MotorcycleFuelCostPage() {
         ]}
       >
         <p>
-          At today&rsquo;s ACCC five-city average of <strong>{perLitre(PETROL)}/L</strong>, a middleweight bike
-          using 5 L/100km costs about <strong>{aud(per100(5) / 100, 3)} per km</strong> in fuel — half what a
-          10 L/100km car costs.
+          At today&rsquo;s ACCC five-city petrol average of <strong>{perLitre(PETROL)}/L</strong>, filling a 15 L
+          motorcycle tank costs <strong>{aud(fill(15), 2)}</strong>, and a middleweight bike using 5 L/100km costs about{" "}
+          <strong>{cents(per100(5) / 100)} per km</strong> in fuel — half what a 10 L/100km car costs.
         </p>
       </AnswerFirst>
       <CalcReviewedBy path="/calculators/motorcycle-fuel-cost-calculator" />

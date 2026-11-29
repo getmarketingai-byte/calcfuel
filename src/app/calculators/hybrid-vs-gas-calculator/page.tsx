@@ -26,8 +26,8 @@ const saving = (km = KM) => annualFuel(PETROL_L100, km) - annualFuel(HYBRID_L100
 const payback = (premium: number, km = KM) => premium / saving(km);
 
 export const metadata: Metadata = {
-  title: "Hybrid vs Petrol Calculator: Payback in Years (AU)",
-  description: `Are hybrids worth it? At 16,000 km a year and ${perLitre(PETROL)}/L petrol, a 4.7 vs 6.5 L/100km hybrid saves ${aud(saving())} a year — a $3,000 premium pays back in ${payback(3000).toFixed(1)} years.`,
+  title: "Hybrid vs Petrol Calculator (Australia): Savings",
+  description: `Hybrid savings at the live ACCC petrol price (${perLitre(PETROL)}/L): 4.7 vs 6.5 L/100km over 16,000 km saves ${aud(saving())}/yr; a $3,000 premium pays back in ${payback(3000).toFixed(1)} yrs.`,
   alternates: { canonical: "/calculators/hybrid-vs-gas-calculator" },
 };
 
@@ -109,7 +109,7 @@ export default function HybridVsGasPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
       <CalculatorJsonLd
-        name="Hybrid vs Petrol Break-Even Calculator"
+        name="Hybrid vs Petrol Calculator (Australia)"
         description="Calculate how many months or years it takes for a hybrid car's fuel savings to pay off its price premium over an equivalent petrol car."
         url="https://calcfuel.com/calculators/hybrid-vs-gas-calculator"
         breadcrumbs={[
@@ -132,23 +132,25 @@ export default function HybridVsGasPage() {
       </nav>
 
       <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-3">
-        Hybrid vs Petrol Calculator
+        Hybrid vs Petrol Calculator (Australia)
       </h1>
       <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-        Find out exactly how many months or years it takes for a hybrid car&apos;s fuel savings to recoup its price premium over an equivalent petrol car — then see your total savings at 5 and 10 years.
+        Work out your hybrid car savings against an equivalent petrol car at the live ACCC petrol price: annual fuel saving, how many years the hybrid premium takes to pay back, and your net savings at 5 and 10 years.
       </p>
       <AnswerFirst
-        question="how long does a hybrid take to pay back?"
+        question="how much does a hybrid save over petrol in Australia?"
         points={[
-          <>Payback = price premium ÷ annual fuel saving.</>,
+          <>Payback = price premium ÷ annual saving.</>,
           <>At {KM.toLocaleString("en-AU")} km/yr: $3,000 premium → <strong>{payback(3000).toFixed(1)} yrs</strong>; $5,000 → {payback(5000).toFixed(1)} yrs; $8,000 → {payback(8000).toFixed(1)} yrs.</>,
           <>Distance matters most: at 25,000 km/yr the $3,000 case pays back in {payback(3000, 25_000).toFixed(1)} years.</>,
         ]}
       >
         <p>
-          A hybrid rated {HYBRID_L100} L/100km against a {PETROL_L100} L/100km petrol version, driven{" "}
-          {KM.toLocaleString("en-AU")} km a year at {perLitre(PETROL)}/L, saves <strong>{aud(saving())} a year</strong>{" "}
-          on fuel ({aud(annualFuel(HYBRID_L100))} vs {aud(annualFuel(PETROL_L100))}).
+          At today&rsquo;s ACCC five-city petrol average of <strong>{perLitre(PETROL)}/L</strong>, a hybrid rated{" "}
+          {HYBRID_L100} L/100km against a {PETROL_L100} L/100km petrol version, driven {KM.toLocaleString("en-AU")} km a
+          year, saves <strong>{aud(saving())} a year</strong> on fuel ({aud(annualFuel(HYBRID_L100))} vs{" "}
+          {aud(annualFuel(PETROL_L100))}) — so a $3,000 hybrid premium pays back in about{" "}
+          <strong>{payback(3000).toFixed(1)} years</strong>.
         </p>
       </AnswerFirst>
       <CalcReviewedBy path="/calculators/hybrid-vs-gas-calculator" />

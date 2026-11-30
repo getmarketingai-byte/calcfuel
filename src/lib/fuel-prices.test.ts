@@ -22,12 +22,12 @@ function meanOfFive(rows: { city: string; average: number }[]): number {
 
 describe("ACCC snapshot integrity", () => {
   it("has parseable as_of and report dates", () => {
-    expect(parseIsoDateUtc(SOURCE_REPORT.pricesTo)).toBe(Date.UTC(2026, 10, 18));
-    expect(parseIsoDateUtc(SOURCE_REPORT.reportDate)).toBe(Date.UTC(2026, 10, 20));
+    expect(parseIsoDateUtc(SOURCE_REPORT.pricesTo)).toBe(Date.UTC(2026, 10, 25));
+    expect(parseIsoDateUtc(SOURCE_REPORT.reportDate)).toBe(Date.UTC(2026, 10, 27));
     expect(SOURCE_REPORT.pricesTo <= SOURCE_REPORT.reportDate).toBe(true);
-    expect(SOURCE_REPORT.edition).toBe("thirty-seventh weekly report");
-    expect(SOURCE_REPORT.reportDateLabel).toBe("Friday 20 November 2026");
-    expect(SOURCE_REPORT.pricesToLabel).toBe("18 November 2026");
+    expect(SOURCE_REPORT.edition).toBe("thirty-eighth weekly report");
+    expect(SOURCE_REPORT.reportDateLabel).toBe("Friday 27 November 2026");
+    expect(SOURCE_REPORT.pricesToLabel).toBe("25 November 2026");
   });
 
   it("keeps five-city averages within 0.05 cpl of the five capital means", () => {
@@ -38,16 +38,16 @@ describe("ACCC snapshot integrity", () => {
   });
 
   it("derives dollar defaults from the published cpl figures", () => {
-    expect(DEFAULT_PETROL_PRICE_AUD_PER_L).toBeCloseTo(2.078, 5);
-    expect(DEFAULT_DIESEL_PRICE_AUD_PER_L).toBeCloseTo(2.583, 5);
-    expect(FIVE_CITY_AVERAGE.petrol).toBe(207.8);
-    expect(FIVE_CITY_AVERAGE.diesel).toBe(258.3);
+    expect(DEFAULT_PETROL_PRICE_AUD_PER_L).toBeCloseTo(1.995, 5);
+    expect(DEFAULT_DIESEL_PRICE_AUD_PER_L).toBeCloseTo(2.521, 5);
+    expect(FIVE_CITY_AVERAGE.petrol).toBe(199.5);
+    expect(FIVE_CITY_AVERAGE.diesel).toBe(252.1);
     expect(FIVE_CITY_AVERAGE.petrolPreConflict).toBe(170.9);
     expect(FIVE_CITY_AVERAGE.dieselPreConflict).toBe(176.6);
-    expect(REGIONAL_AVERAGE.petrol).toBe(227.5);
-    expect(REGIONAL_AVERAGE.diesel).toBe(269.2);
-    expect(REGIONAL_AVERAGE.petrol - FIVE_CITY_AVERAGE.petrol).toBeCloseTo(19.7, 5);
-    expect(REGIONAL_AVERAGE.diesel - FIVE_CITY_AVERAGE.diesel).toBeCloseTo(10.9, 5);
+    expect(REGIONAL_AVERAGE.petrol).toBe(218.8);
+    expect(REGIONAL_AVERAGE.diesel).toBe(262.9);
+    expect(REGIONAL_AVERAGE.petrol - FIVE_CITY_AVERAGE.petrol).toBeCloseTo(19.3, 5);
+    expect(REGIONAL_AVERAGE.diesel - FIVE_CITY_AVERAGE.diesel).toBeCloseTo(10.8, 5);
   });
 
   it("does not invent intra-city site ranges when the report omitted them", () => {
@@ -59,36 +59,36 @@ describe("ACCC snapshot integrity", () => {
     }
   });
 
-  it("transcribes the 18 November city table without swapping a digit", () => {
+  it("transcribes the 25 November city table without swapping a digit", () => {
     expect(PETROL_BY_CITY.map((row) => [row.city, row.average, row.preConflict])).toEqual([
-      ["Sydney", 211.1, 165.2],
-      ["Melbourne", 208.8, 176.1],
-      ["Brisbane", 212.2, 188.8],
-      ["Adelaide", 199.6, 161.3],
-      ["Perth", 207.2, 163.3],
-      ["Canberra", 226.6, 181.2],
-      ["Hobart", 221.9, 165],
-      ["Darwin", 233.8, 177.1],
+      ["Sydney", 201.9, 165.2],
+      ["Melbourne", 197.5, 176.1],
+      ["Brisbane", 204.4, 188.8],
+      ["Adelaide", 192.3, 161.3],
+      ["Perth", 201.4, 163.3],
+      ["Canberra", 221.2, 181.2],
+      ["Hobart", 206.0, 165],
+      ["Darwin", 230.5, 177.1],
     ]);
     expect(DIESEL_BY_CITY.map((row) => [row.city, row.average, row.preConflict])).toEqual([
-      ["Sydney", 261.2, 174.3],
-      ["Melbourne", 261, 178.9],
-      ["Brisbane", 262.8, 179.7],
-      ["Adelaide", 253.8, 174.7],
-      ["Perth", 252.9, 175.6],
-      ["Canberra", 272.5, 187.6],
-      ["Hobart", 266.8, 184.7],
-      ["Darwin", 269.3, 180.5],
+      ["Sydney", 255.2, 174.3],
+      ["Melbourne", 254.3, 178.9],
+      ["Brisbane", 257.0, 179.7],
+      ["Adelaide", 246.6, 174.7],
+      ["Perth", 247.6, 175.6],
+      ["Canberra", 271.8, 187.6],
+      ["Hobart", 255.6, 184.7],
+      ["Darwin", 262.8, 180.5],
     ]);
     const petrol = Object.fromEntries(PETROL_BY_CITY.map((row) => [row.city, row.average]));
     const diesel = Object.fromEntries(DIESEL_BY_CITY.map((row) => [row.city, row.average]));
-    expect(petrol.Canberra - petrol.Adelaide).toBeCloseTo(27.0, 5);
-    expect(diesel.Canberra).toBe(272.5);
-    expect(diesel.Perth).toBe(252.9);
+    expect(petrol.Canberra - petrol.Adelaide).toBeCloseTo(28.9, 5);
+    expect(diesel.Canberra).toBe(271.8);
+    expect(diesel.Perth).toBe(247.6);
   });
 
   it("points at the matching public PDF", () => {
-    expect(SOURCE_REPORT.url).toContain("20-november-2026");
+    expect(SOURCE_REPORT.url).toContain("27-november-2026");
     expect(SOURCE_REPORT.indexUrl).toContain("weekly-fuel-price-monitoring-update");
   });
 });

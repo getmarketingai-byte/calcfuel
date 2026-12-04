@@ -29,13 +29,13 @@ export interface CityFuelPrice {
 export const SOURCE_REPORT = {
   publisher: "ACCC",
   title: "Weekly fuel price monitoring report",
-  reportDate: "2026-11-27",
-  reportDateLabel: "Friday 27 November 2026",
+  reportDate: "2026-12-04",
+  reportDateLabel: "Friday 4 December 2026",
   /** The report carries prices up to this date, not to its publication date. */
-  pricesTo: "2026-11-25",
-  pricesToLabel: "25 November 2026",
-  edition: "thirty-eighth weekly report",
-  url: "https://www.accc.gov.au/system/files/weekly-fuel-price-monitoring-report-27-november-2026.pdf",
+  pricesTo: "2026-12-02",
+  pricesToLabel: "2 December 2026",
+  edition: "thirty-ninth weekly report",
+  url: "https://www.accc.gov.au/system/files/weekly-fuel-price-monitoring-report-4-december-2026.pdf",
   indexUrl:
     "https://www.accc.gov.au/about-us/publications/weekly-fuel-price-monitoring-update",
   /** Named by the ACCC as the underlying price feeds for the tables below. */
@@ -51,44 +51,44 @@ export const SOURCE_REPORT = {
 } as const;
 
 export const PETROL_BY_CITY: CityFuelPrice[] = [
-  { city: "Sydney", average: 201.9, preConflict: 165.2 },
-  { city: "Melbourne", average: 197.5, preConflict: 176.1 },
-  { city: "Brisbane", average: 204.4, preConflict: 188.8 },
-  { city: "Adelaide", average: 192.3, preConflict: 161.3 },
-  // ACCC note: Perth average was 189.3 cpl on Tue 24 Nov before some retailers raised prices on
-  // Wed 25 Nov as part of the weekly cycle.
-  { city: "Perth", average: 201.4, preConflict: 163.3 },
-  { city: "Canberra", average: 221.2, preConflict: 181.2 },
-  { city: "Hobart", average: 206.0, preConflict: 165.0 },
-  { city: "Darwin", average: 230.5, preConflict: 177.1 },
+  { city: "Sydney", average: 191.2, preConflict: 165.2 },
+  { city: "Melbourne", average: 187.0, preConflict: 176.1 },
+  { city: "Brisbane", average: 191.0, preConflict: 188.8 },
+  { city: "Adelaide", average: 184.3, preConflict: 161.3 },
+  // ACCC note: Perth average was 182.7 cpl on Tue 1 Dec before some retailers raised prices on
+  // Wed 2 Dec as part of the weekly cycle (193.6 cpl).
+  { city: "Perth", average: 193.6, preConflict: 163.3 },
+  { city: "Canberra", average: 208.8, preConflict: 181.2 },
+  { city: "Hobart", average: 193.4, preConflict: 165.0 },
+  { city: "Darwin", average: 216.8, preConflict: 177.1 },
 ];
 
 export const DIESEL_BY_CITY: CityFuelPrice[] = [
-  { city: "Sydney", average: 255.2, preConflict: 174.3 },
-  { city: "Melbourne", average: 254.3, preConflict: 178.9 },
-  { city: "Brisbane", average: 257.0, preConflict: 179.7 },
-  { city: "Adelaide", average: 246.6, preConflict: 174.7 },
-  { city: "Perth", average: 247.6, preConflict: 175.6 },
-  { city: "Canberra", average: 271.8, preConflict: 187.6 },
-  { city: "Hobart", average: 255.6, preConflict: 184.7 },
-  { city: "Darwin", average: 262.8, preConflict: 180.5 },
+  { city: "Sydney", average: 246.5, preConflict: 174.3 },
+  { city: "Melbourne", average: 245.8, preConflict: 178.9 },
+  { city: "Brisbane", average: 249.2, preConflict: 179.7 },
+  { city: "Adelaide", average: 237.8, preConflict: 174.7 },
+  { city: "Perth", average: 240.5, preConflict: 175.6 },
+  { city: "Canberra", average: 265.7, preConflict: 187.6 },
+  { city: "Hobart", average: 244.4, preConflict: 184.7 },
+  { city: "Darwin", average: 249.4, preConflict: 180.5 },
 ];
 
 const FIVE_LARGEST = ["Sydney", "Melbourne", "Brisbane", "Adelaide", "Perth"] as const;
 
 /** Aggregate across Sydney, Melbourne, Brisbane, Adelaide and Perth, as published. */
 export const FIVE_CITY_AVERAGE = {
-  petrol: 199.5,
-  diesel: 252.1,
+  petrol: 189.4,
+  diesel: 244.0,
   petrolPreConflict: 170.9,
   dieselPreConflict: 176.6,
 } as const;
 
 /** Aggregate across the 190+ regional locations the ACCC monitors. */
 export const REGIONAL_AVERAGE = {
-  // Key messages and the Regional section agree in the 27 November edition.
-  petrol: 218.8,
-  diesel: 262.9,
+  // Key messages and the Regional section agree in the 4 December edition.
+  petrol: 209.1,
+  diesel: 254.9,
 } as const;
 
 /**

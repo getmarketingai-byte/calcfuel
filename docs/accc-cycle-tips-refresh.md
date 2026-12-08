@@ -73,10 +73,10 @@ Default window is **7 days** from the oldest city `tipUpdated`.
   today’s tip.” Keep the diesel section and the ACCC link. Do not unpublish the route, and
   do not leave the phase cards live on a stale snapshot.
 
-Current transcription (fetched Fri 4 Dec 2026, page labelled “updated on Friday”):
-Friday 4 December 2026. All five cities are `falling`. Sydney, Melbourne, Brisbane and
-Adelaide: “prices have decreased” / shop around. Perth: “prices are decreasing and may
-decrease further” / shop around for the lowest prices.
+Current transcription (fetched Tue 8 Dec 2026, page labelled “updated on Monday”):
+Monday 7 December 2026. Sydney, Melbourne, Brisbane and Adelaide are `falling`
+(“prices have decreased” / shop around). Perth is `near low` (“prices appear to be
+around the lowest point of the cycle” / “now is a good time for motorists to buy petrol”).
 
 ## What this is not
 

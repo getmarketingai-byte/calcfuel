@@ -12,6 +12,7 @@ import {
   TRAILER_TYPES,
   VEHICLE_TYPES,
   sydneyTodayIso,
+  takeFirstInterestAnswer,
   validateMarinaContribution,
   validateTowingContribution,
   type FieldErrors,
@@ -36,7 +37,9 @@ interface InterestProbeProps {
 
 export default function InterestProbe({ offer, heading, lede }: InterestProbeProps) {
   const headingId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const firstAnswer = useRef<InterestAnswer | null>(null);
   const [answer, setAnswer] = useState<InterestAnswer | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -55,7 +58,23 @@ export default function InterestProbe({ offer, heading, lede }: InterestProbePro
   const [distanceKm, setDistanceKm] = useState("");
 
   useEffect(() => {
-    trackInterestPromptShown(offer);
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    let active = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!active || !entries.some((entry) => entry.isIntersecting)) return;
+        active = false;
+        observer.disconnect();
+        trackInterestPromptShown(offer);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(node);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   }, [offer]);
 
   useEffect(() => {
@@ -65,7 +84,9 @@ export default function InterestProbe({ offer, heading, lede }: InterestProbePro
 
   function choose(next: InterestAnswer) {
     if (submitted || next === answer) return;
-    trackInterestPromptAnswered(offer, next);
+    const decision = takeFirstInterestAnswer(firstAnswer.current, next);
+    firstAnswer.current = decision.sent;
+    if (decision.record) trackInterestPromptAnswered(offer, next);
     setAnswer(next);
     setFormError("");
   }
@@ -113,6 +134,7 @@ export default function InterestProbe({ offer, heading, lede }: InterestProbePro
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby={headingId}
       data-interest-offer={offer}
       className="my-8 rounded-xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-gray-950"

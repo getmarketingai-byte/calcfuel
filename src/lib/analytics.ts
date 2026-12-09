@@ -2,8 +2,8 @@
 
 import { track } from "@vercel/analytics";
 import {
-  INTEREST_EVENT,
   assertNonPersonal,
+  interestEventName,
   type InterestAnswer,
   type InterestOffer,
   type InterestParams,
@@ -151,17 +151,21 @@ export function trackEvent(name: string, props?: AnalyticsParams) {
   dual(name, props);
 }
 
-/** Interest test on the boat and towing calculators. No price, plan, or personal data. */
+/**
+ * Interest test on the boat and towing calculators. No price, plan, or personal data.
+ * The event name carries the offer and the answer. Parameters repeat them for any
+ * tool that can read parameters; GA4 reports on this property cannot.
+ */
 export function trackInterestPromptShown(offer: InterestOffer) {
-  dual(INTEREST_EVENT.shown, { offer });
+  dual(interestEventName(offer, "shown"), { offer });
 }
 
 export function trackInterestPromptAnswered(offer: InterestOffer, answer: InterestAnswer) {
-  dual(INTEREST_EVENT.answered, { offer, answer });
+  dual(interestEventName(offer, answer), { offer, answer });
 }
 
 export function trackInterestFigureContributed(offer: InterestOffer, fields: InterestParams) {
   const params: AnalyticsParams = { offer, ...fields };
   assertNonPersonal(params);
-  dual(INTEREST_EVENT.contributed, params);
+  dual(interestEventName(offer, "contributed"), params);
 }

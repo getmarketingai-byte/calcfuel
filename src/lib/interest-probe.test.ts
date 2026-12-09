@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CONTRIBUTION_KEYS,
-  INTEREST_EVENT,
   assertNonPersonal,
+  interestEventName,
+  interestEventNames,
+  takeFirstInterestAnswer,
   validateMarinaContribution,
   validateTowingContribution,
 } from "./interest-probe";
@@ -94,11 +96,32 @@ describe("non-personal analytics payloads", () => {
     expect(() => assertNonPersonal({ offer: "marina", state: "user@example.com" })).toThrow(/free text/);
   });
 
-  it("uses stable event names", () => {
-    expect(INTEREST_EVENT).toEqual({
-      shown: "interest_prompt_shown",
-      answered: "interest_prompt_answered",
-      contributed: "interest_figure_contributed",
-    });
+  it("puts the offer and the answer in the event name", () => {
+    expect(interestEventNames()).toEqual([
+      "interest_marina_shown",
+      "interest_marina_yes",
+      "interest_marina_own_figure",
+      "interest_marina_no",
+      "interest_marina_contributed",
+      "interest_towing_shown",
+      "interest_towing_yes",
+      "interest_towing_own_figure",
+      "interest_towing_no",
+      "interest_towing_contributed",
+    ]);
+    expect(interestEventName("marina", "shown")).toBe("interest_marina_shown");
+    expect(interestEventName("towing", "own_figure")).toBe("interest_towing_own_figure");
+    for (const name of interestEventNames()) {
+      expect(name.length).toBeLessThanOrEqual(40);
+      expect(name).toMatch(/^interest_(marina|towing)_[a-z_]+$/);
+    }
+  });
+
+  it("records only the first answer", () => {
+    const first = takeFirstInterestAnswer(null, "yes");
+    expect(first).toEqual({ sent: "yes", record: true });
+    expect(takeFirstInterestAnswer(first.sent, "no")).toEqual({ sent: "yes", record: false });
+    expect(takeFirstInterestAnswer(first.sent, "own_figure")).toEqual({ sent: "yes", record: false });
+    expect(takeFirstInterestAnswer(null, "own_figure")).toEqual({ sent: "own_figure", record: true });
   });
 });

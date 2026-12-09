@@ -13,11 +13,38 @@ export type InterestOffer = (typeof INTEREST_OFFERS)[number];
 export const INTEREST_ANSWERS = ["yes", "own_figure", "no"] as const;
 export type InterestAnswer = (typeof INTEREST_ANSWERS)[number];
 
-export const INTEREST_EVENT = {
-  shown: "interest_prompt_shown",
-  answered: "interest_prompt_answered",
-  contributed: "interest_figure_contributed",
-} as const;
+export type InterestEventKind = "shown" | InterestAnswer | "contributed";
+
+/**
+ * Offer and answer are in the event name because the GA4 property has no custom
+ * dimensions, so parameters such as `offer` do not appear in reports. The same
+ * values are still sent as parameters.
+ *
+ * `interest_marina_shown`, `interest_marina_yes`, `interest_marina_own_figure`,
+ * `interest_marina_no`, `interest_marina_contributed`, and the `towing` set.
+ */
+export function interestEventName(offer: InterestOffer, kind: InterestEventKind): string {
+  return `interest_${offer}_${kind}`;
+}
+
+export function interestEventNames(): string[] {
+  const names: string[] = [];
+  for (const offer of INTEREST_OFFERS) {
+    names.push(interestEventName(offer, "shown"));
+    for (const answer of INTEREST_ANSWERS) names.push(interestEventName(offer, answer));
+    names.push(interestEventName(offer, "contributed"));
+  }
+  return names;
+}
+
+/** The first click is the answered event. A later change of selection is not sent. */
+export function takeFirstInterestAnswer(
+  sent: InterestAnswer | null,
+  next: InterestAnswer,
+): { sent: InterestAnswer; record: boolean } {
+  if (sent !== null) return { sent, record: false };
+  return { sent: next, record: true };
+}
 
 export const AU_STATES = [
   { value: "ACT", label: "ACT" },

@@ -12,6 +12,7 @@ import RelatedTools from "@/components/RelatedTools";
 import CalculatorJsonLd from "@/components/CalculatorJsonLd";
 import CalcReviewedBy from "@/components/CalcReviewedBy";
 import BoatFuelCalc from "./BoatFuelCalc";
+import InterestProbe from "@/components/InterestProbe";
 
 /** Hourly ISR so curl-visible ages and stale flags stay within an hour of request time. */
 export const revalidate = 3600;
@@ -120,6 +121,11 @@ export default function BoatFuelPage() {
       </AnswerFirst>
       <CalcReviewedBy path="/calculators/boat-fuel-calculator" />
       <BoatFuelCalc />
+      <InterestProbe
+        offer="marina"
+        heading="Would fuel-dock prices help you plan a trip?"
+        lede="This calculator starts from the roadside petrol average. Marina docks set their own prices. There is no dated list on this site of those dock prices, or of how much dearer each one is than the roadside price."
+      />
       <CommercialPlacement kind="adsense" slot="3651327789" className="my-8" />
 
       <article className="prose max-w-none mt-4">

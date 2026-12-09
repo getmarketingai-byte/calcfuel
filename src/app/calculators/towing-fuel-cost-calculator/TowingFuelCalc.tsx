@@ -19,14 +19,127 @@ import {
   TRAILER_PENALTIES,
   type TowingTripResult,
 } from "@/domain/models/towingTrip";
+import {
+  adjustTowingForShapeAndSpeed,
+  describeTowingShapeSpeed,
+  formatTowingPercent,
+  parseTowingShape,
+  parseTowingSpeedKmh,
+  TOWING_LAB_EVENTS,
+  TOWING_SPEED_OPTIONS_KMH,
+  towingPublishedBand,
+  towingSpeedOptionLabel,
+  type TowingShapeSpeedAdjustment,
+  type TowingTrailerId,
+} from "@/domain/models/towingShapeSpeed";
 import type { UnitSystem } from "@/domain/units";
 import { usePersistedUnit } from "@/hooks/usePersistedUnit";
-import { trackCalculation } from "@/lib/analytics";
+import { trackCalculation, trackEvent } from "@/lib/analytics";
 
 const DEFAULTS = {
   metric: { distance: "450", baseEfficiency: "10.5", fuelPrice: DEFAULT_DIESEL_INPUT },
   imperial: { distance: "280", baseEfficiency: "22", fuelPrice: "3.80" },
 };
+
+interface ShapeSpeedRange {
+  low: TowingTripResult;
+  high: TowingTripResult;
+  adjustment: TowingShapeSpeedAdjustment;
+  trailerId: TowingTrailerId | "custom";
+  trailerLabel: string;
+}
+
+function moneyRange(low: number, high: number): string {
+  const lo = Math.floor(low + 1e-6);
+  const hi = Math.ceil(high - 1e-6);
+  if (hi <= lo) return `about $${Math.round(low)}`;
+  return `$${lo}–$${hi}`;
+}
+
+function amountRange(low: number, high: number, unit: string): string {
+  const lo = Math.floor(low * 10 + 1e-6) / 10;
+  const hi = Math.ceil(high * 10 - 1e-6) / 10;
+  if (hi <= lo) return `about ${Math.round(low)} ${unit}`;
+  return `${lo.toFixed(1)}–${hi.toFixed(1)} ${unit}`;
+}
+
+function ShapeSpeedResult({
+  result,
+  range,
+  fuelUnit,
+  unit,
+}: {
+  result: TowingTripResult;
+  range: ShapeSpeedRange;
+  fuelUnit: string;
+  unit: UnitSystem;
+}) {
+  const { adjustment } = range;
+  const assumptions = describeTowingShapeSpeed({
+    adjustment,
+    trailerId: range.trailerId,
+    trailerLabel: range.trailerLabel,
+  });
+  const sourcedRange = adjustment.hasPublishedRange;
+
+  return (
+    <div className="space-y-4">
+      <ResultGrid columns={2}>
+        <ResultCard
+          label="Without towing"
+          value={`$${result.normalCost.toFixed(2)}`}
+          hint={`${result.normalFuel.toFixed(1)} ${fuelUnit}`}
+          tone="info"
+        />
+        <ResultCard
+          label="With towing"
+          value={`$${result.towingCost.toFixed(2)}`}
+          hint={
+            sourcedRange
+              ? `${result.towingFuel.toFixed(1)} ${fuelUnit} · published range ${moneyRange(range.low.towingCost, range.high.towingCost)}`
+              : `${result.towingFuel.toFixed(1)} ${fuelUnit}`
+          }
+          tone="primary"
+        />
+      </ResultGrid>
+      <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-gray-700 dark:text-gray-300">
+        <p>
+          Towing adds{" "}
+          <strong className="text-red-600 dark:text-red-400">
+            ${result.extraCost.toFixed(2)}
+          </strong>{" "}
+          ({result.extraFuel.toFixed(1)} {fuelUnit}) — a{" "}
+          <strong>{formatTowingPercent(adjustment.penaltyPercent)}% fuel penalty</strong> after
+          shape and speed
+          {unit === "metric" ? (
+            <>
+              . Effective use while towing:{" "}
+              <strong>{result.effectiveLPer100km.toFixed(1)} L/100km</strong>
+            </>
+          ) : null}
+          .
+          {sourcedRange ? (
+            <>
+              {" "}
+              Published range {moneyRange(range.low.towingCost, range.high.towingCost)} (
+              {amountRange(range.low.towingFuel, range.high.towingFuel, fuelUnit)}), +
+              {formatTowingPercent(adjustment.lowPenaltyPercent)}% to +
+              {formatTowingPercent(adjustment.highPenaltyPercent)}%.
+            </>
+          ) : null}
+        </p>
+      </div>
+      <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-4 text-sm text-gray-700 dark:text-gray-300">
+        <p className="font-semibold text-gray-900 dark:text-white">Assumptions</p>
+        <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
+          {assumptions.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export default function TowingFuelCalc() {
   const [unit, setUnit] = usePersistedUnit("metric");
@@ -36,9 +149,16 @@ export default function TowingFuelCalc() {
   const [trailerIdx, setTrailerIdx] = useState(3);
   const [customPenalty, setCustomPenalty] = useState("");
   const [useCustom, setUseCustom] = useState(false);
+  const [shapeValue, setShapeValue] = useState("");
+  const [speedValue, setSpeedValue] = useState("");
   const [result, setResult] = useState<TowingTripResult | null>(null);
+  const [range, setRange] = useState<ShapeSpeedRange | null>(null);
   const [error, setError] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const optionalRef = useRef<HTMLFieldSetElement | null>(null);
+  const seenSent = useRef(false);
+  const shapeUsedSent = useRef(false);
+  const speedUsedSent = useRef(false);
 
   const switchUnit = (next: UnitSystem) => {
     if (next === unit) return;
@@ -50,18 +170,73 @@ export default function TowingFuelCalc() {
   };
 
   useEffect(() => {
+    const el = optionalRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      if (!seenSent.current) {
+        seenSent.current = true;
+        trackEvent(TOWING_LAB_EVENTS.seen);
+      }
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || seenSent.current) return;
+        seenSent.current = true;
+        trackEvent(TOWING_LAB_EVENTS.seen);
+        observer.disconnect();
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const noteOptionalInputsSeen = () => {
+    if (seenSent.current) return;
+    seenSent.current = true;
+    trackEvent(TOWING_LAB_EVENTS.seen);
+  };
+
+  useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       const d = parseFloat(distance);
       const e = parseFloat(baseEfficiency);
       const p = parseFloat(fuelPrice);
-      const penalty = useCustom
-        ? parseFloat(customPenalty)
-        : TRAILER_PENALTIES[trailerIdx].penaltyPercent;
+      const trailer = TRAILER_PENALTIES[trailerIdx];
+      const penalty = useCustom ? parseFloat(customPenalty) : trailer.penaltyPercent;
 
       if (useCustom && (isNaN(penalty) || penalty < 0 || penalty > 200)) {
         setError("Custom penalty must be between 0 and 200%.");
         setResult(null);
+        setRange(null);
+        return;
+      }
+
+      if (![d, e, p].every(Number.isFinite) || d <= 0 || e <= 0 || p < 0) {
+        setError("");
+        setResult(null);
+        setRange(null);
+        return;
+      }
+
+      const shape = parseTowingShape(shapeValue);
+      const speedKmh = parseTowingSpeedKmh(speedValue);
+      const band = useCustom ? null : towingPublishedBand(trailer.id);
+      const adjustment = adjustTowingForShapeAndSpeed({
+        presetPenaltyPercent: penalty,
+        shape,
+        speedKmh,
+        publishedBand: band
+          ? { lowPercent: band.lowPercent, highPercent: band.highPercent }
+          : null,
+      });
+
+      if (!adjustment) {
+        setError("Shape and speed could not be applied to that penalty.");
+        setResult(null);
+        setRange(null);
         return;
       }
 
@@ -70,13 +245,46 @@ export default function TowingFuelCalc() {
         distance: d,
         baseEfficiency: e,
         fuelPrice: p,
-        penaltyPercent: penalty,
+        penaltyPercent: adjustment.penaltyPercent,
       });
 
       if (!trip) {
         setError("");
         setResult(null);
+        setRange(null);
         return;
+      }
+
+      if (adjustment.active) {
+        const lowTrip = calculateTowingTrip({
+          unit,
+          distance: d,
+          baseEfficiency: e,
+          fuelPrice: p,
+          penaltyPercent: adjustment.lowPenaltyPercent,
+        });
+        const highTrip = calculateTowingTrip({
+          unit,
+          distance: d,
+          baseEfficiency: e,
+          fuelPrice: p,
+          penaltyPercent: adjustment.highPenaltyPercent,
+        });
+        if (!lowTrip || !highTrip) {
+          setError("Shape and speed could not be applied to that penalty.");
+          setResult(null);
+          setRange(null);
+          return;
+        }
+        setRange({
+          low: lowTrip,
+          high: highTrip,
+          adjustment,
+          trailerId: useCustom ? "custom" : trailer.id,
+          trailerLabel: useCustom ? "custom penalty" : trailer.label,
+        });
+      } else {
+        setRange(null);
       }
 
       setError("");
@@ -86,14 +294,24 @@ export default function TowingFuelCalc() {
         distance: d,
         base_efficiency: e,
         fuel_price: p,
-        penalty_pct: penalty,
+        penalty_pct: adjustment.penaltyPercent,
         towing_cost: parseFloat(trip.towingCost.toFixed(2)),
       });
     }, 150);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [distance, baseEfficiency, fuelPrice, trailerIdx, customPenalty, useCustom, unit]);
+  }, [
+    distance,
+    baseEfficiency,
+    fuelPrice,
+    trailerIdx,
+    customPenalty,
+    useCustom,
+    unit,
+    shapeValue,
+    speedValue,
+  ]);
 
   const fuelUnit = unit === "metric" ? "L" : "gal";
 
@@ -118,6 +336,9 @@ export default function TowingFuelCalc() {
       }
       results={
         result ? (
+          range ? (
+            <ShapeSpeedResult result={result} range={range} fuelUnit={fuelUnit} unit={unit} />
+          ) : (
           <div className="space-y-4">
             <ResultGrid columns={2}>
               <ResultCard
@@ -147,6 +368,7 @@ export default function TowingFuelCalc() {
               .
             </div>
           </div>
+          )
         ) : error ? (
           <p className="text-red-500 text-sm" role="alert">
             {error}
@@ -165,6 +387,13 @@ export default function TowingFuelCalc() {
               Metric: L/100km × (1 + penalty%). Imperial: MPG ÷ (1 + penalty%). Extra cost is towing
               fuel cost minus unloaded fuel cost for the same distance.
             </p>
+            {range ? (
+              <p>
+                With a shape or a speed set, the towing figure is the selected preset adjusted for
+                those inputs. The published range for that preset sits around it. The lines under the
+                result are the assumptions.
+              </p>
+            ) : null}
           </Methodology>
           <Disclaimer variant="towing" />
         </div>
@@ -234,6 +463,64 @@ export default function TowingFuelCalc() {
           />
         </div>
       ) : null}
+
+      <fieldset
+        ref={optionalRef}
+        className="mt-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700"
+      >
+        <legend className="px-1 text-sm font-medium text-gray-900 dark:text-white">
+          Trailer or van shape and towing speed (optional)
+        </legend>
+        <p className="text-sm text-gray-700 dark:text-gray-300">
+          Leave both unset and the result stays the published preset. Choose a shape or a speed and
+          the result is that preset adjusted for those inputs, with the published range around it.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SelectGroup
+            label="Trailer or van shape"
+            value={shapeValue}
+            className="min-h-11 text-base"
+            onChange={(e) => {
+              const next = e.target.value;
+              setShapeValue(next);
+              if (!parseTowingShape(next)) return;
+              noteOptionalInputsSeen();
+              if (!shapeUsedSent.current) {
+                shapeUsedSent.current = true;
+                trackEvent(TOWING_LAB_EVENTS.shapeUsed);
+              }
+            }}
+            hint="Pop-top and full-height follow the Caravan World test of otherwise-identical 5.95 m vans: 14.37 and 15.07 L/100km, about 5% apart."
+          >
+            <option value="">Leave as the preset</option>
+            <option value="pop-top">Pop-top</option>
+            <option value="full-height">Full-height</option>
+          </SelectGroup>
+          <SelectGroup
+            label="Towing speed"
+            value={speedValue}
+            className="min-h-11 text-base"
+            onChange={(e) => {
+              const next = e.target.value;
+              setSpeedValue(next);
+              if (parseTowingSpeedKmh(next) === null) return;
+              noteOptionalInputsSeen();
+              if (!speedUsedSent.current) {
+                speedUsedSent.current = true;
+                trackEvent(TOWING_LAB_EVENTS.speedUsed);
+              }
+            }}
+            hint="Extra fuel scales with the square of speed from 100 km/h. That reference speed is an assumption."
+          >
+            <option value="">Leave speed out</option>
+            {TOWING_SPEED_OPTIONS_KMH.map((speed) => (
+              <option key={speed} value={String(speed)}>
+                {towingSpeedOptionLabel(speed, unit)}
+              </option>
+            ))}
+          </SelectGroup>
+        </div>
+      </fieldset>
     </CalculatorShell>
     </>
   );

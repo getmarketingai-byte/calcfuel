@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CalcReviewedBy from "@/components/CalcReviewedBy";
 import BarChart from "@/components/charts/BarChart";
+import FuelPriceTimeline from "@/components/charts/FuelPriceTimeline";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import { createPageMetadata } from "@/lib/seo";
 import PricesLastUpdated from "@/components/PricesLastUpdated";
@@ -18,6 +19,7 @@ import {
   datasetHasSiteRange,
   formatAudPerLitre,
 } from "@/lib/fuel-prices";
+import { MAX_JOIN_DAYS, publishedFuelWeeks, timelineGaps } from "@/lib/fuel-price-timeline";
 
 /** Hourly ISR so curl-visible ages and stale flags stay within an hour of request time. */
 export const revalidate = 3600;
@@ -36,6 +38,8 @@ export default function FuelPriceDataPage() {
   const petrolSorted = [...PETROL_BY_CITY].sort((a, b) => b.average - a.average);
   const dearestPetrol = petrolSorted[0];
   const cheapestPetrol = petrolSorted[petrolSorted.length - 1];
+  const weeks = publishedFuelWeeks();
+  const weekGaps = timelineGaps(weeks);
   const showSiteRange = datasetHasSiteRange(PETROL_BY_CITY);
   const widestSpread = showSiteRange
     ? [...PETROL_BY_CITY].filter(cityHasSiteRange).sort(
@@ -253,6 +257,82 @@ export default function FuelPriceDataPage() {
       </div>
 
       <h2 className="text-2xl font-bold text-gray-900 dark:text-white mt-10 mb-3">
+        Week to week, on the weeks transcribed
+      </h2>
+      <p className="text-gray-700 dark:text-gray-300 mb-4">
+        The bars above compare {SOURCE_REPORT.pricesToLabel} with 20 February 2026. They do not
+        show the move from one week to the next. The chart below is the five-city unleaded and
+        diesel average on each ACCC report this site has transcribed. A week that was never saved
+        is left blank. The line stops at the last real week and starts again at the next one. Nothing
+        in a blank stretch is estimated or filled in. Source: ACCC weekly fuel price monitoring
+        reports.
+      </p>
+      <FuelPriceTimeline weeks={weeks} />
+      <div className="overflow-x-auto my-6">
+        <table className="w-full text-sm border-collapse">
+          <caption className="text-left text-xs text-gray-700 dark:text-gray-300 mb-2">
+            Five-city and regional averages, cents per litre, for transcribed weeks only. Each
+            report date links to that week&apos;s ACCC PDF. Gaps are weeks that were not saved.
+          </caption>
+          <thead>
+            <tr className="border-b border-gray-300 dark:border-gray-600 text-left">
+              <th className="py-2 pr-3 font-semibold">Report</th>
+              <th className="py-2 pr-3 font-semibold">Prices to</th>
+              <th className="py-2 pr-3 font-semibold">Unleaded</th>
+              <th className="py-2 pr-3 font-semibold">Diesel</th>
+              <th className="py-2 pr-3 font-semibold">Regional unleaded</th>
+              <th className="py-2 font-semibold">Regional diesel</th>
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.flatMap((week, index) => {
+              const previous = index > 0 ? weeks[index - 1] : undefined;
+              const gap = previous
+                ? weekGaps.find(
+                    (item) => item.after.pricesTo === previous.pricesTo && item.before.pricesTo === week.pricesTo,
+                  )
+                : undefined;
+              const rows = [];
+              if (gap) {
+                rows.push(
+                  <tr key={`gap-${week.pricesTo}`} className="border-b border-gray-200 dark:border-gray-700">
+                    <td colSpan={6} className="py-2 text-gray-700 dark:text-gray-300">
+                      Not transcribed. The weeks between {gap.after.pricesToLabel} and {gap.before.pricesToLabel} were
+                      not saved, so they are not estimated.
+                    </td>
+                  </tr>,
+                );
+              }
+              rows.push(
+                <tr key={week.reportDate} className="border-b border-gray-200 dark:border-gray-700">
+                  <td className="py-2 pr-3">
+                    <a
+                      href={week.url}
+                      className="text-orange-700 dark:text-orange-400 underline underline-offset-2"
+                      rel="noopener noreferrer"
+                    >
+                      {week.reportDateLabel}
+                    </a>
+                  </td>
+                  <td className="py-2 pr-3">{week.pricesToLabel}</td>
+                  <td className="py-2 pr-3 tabular-nums">{week.petrolCpl.toFixed(1)}</td>
+                  <td className="py-2 pr-3 tabular-nums">{week.dieselCpl.toFixed(1)}</td>
+                  <td className="py-2 pr-3 tabular-nums">{week.regionalPetrolCpl.toFixed(1)}</td>
+                  <td className="py-2 tabular-nums">{week.regionalDieselCpl.toFixed(1)}</td>
+                </tr>,
+              );
+              return rows;
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+        Successive weeks are joined only when their price dates are within {MAX_JOIN_DAYS} days.
+        The two blank stretches are the reports between 21 August and 18 September 2026, and
+        between 2 October and 13 November 2026.
+      </p>
+
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-white mt-10 mb-3">
         Shopping around beats moving city
       </h2>
       {widestSpread ? (
@@ -365,7 +445,9 @@ export default function FuelPriceDataPage() {
         report ({SOURCE_REPORT.tablesUsed} in this edition) into a single data module, which is
         what the tables and charts above and the default prices in every calculator read from.
         No figure on this page is modelled, smoothed or carried forward from a previous week —
-        if the ACCC did not publish it, it is not here. The in-repo steps, including how to bump
+        if the ACCC did not publish it, it is not here. The week-to-week chart uses the same
+        rule across older reports: only a week that was transcribed is plotted, and a missing
+        week stays blank. The in-repo steps, including how to bump
         <code className="text-xs">as_of</code> and what to do when a field disappears, are in{" "}
         <code className="text-xs">docs/accc-price-refresh.md</code>. A build check fails when
         the snapshot is 14 days old or older (override with{" "}
@@ -407,7 +489,8 @@ export default function FuelPriceDataPage() {
           >
             ACCC weekly fuel price monitoring update index
           </a>{" "}
-          — where each new week&rsquo;s report is published.
+          — where each new week&rsquo;s report is published. The week-to-week table links the
+          individual PDFs for the weeks transcribed here.
         </li>
         <li>
           Underlying price feeds named by the ACCC: {SOURCE_REPORT.underlyingSources}

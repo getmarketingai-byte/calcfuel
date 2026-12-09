@@ -36,12 +36,18 @@ regional and five-city figures (currently petrol 19.7, diesel 10.9).
    the index.
 3. Replace `PETROL_BY_CITY`, `DIESEL_BY_CITY`, `FIVE_CITY_AVERAGE`, `REGIONAL_AVERAGE`.
    Include `lowestSite` / `highestSite` only when the PDF has those columns.
-4. Worked examples import `DEFAULT_*_AUD_PER_L` from this module — recalculate any
+4. Before you overwrite the live snapshot, copy the outgoing week into
+   `TRANSCRIBED_FUEL_WEEKS` in `src/lib/fuel-price-timeline.ts` if that report date is not
+   already there. The chart appends the new live week on its own. Do not add a week you did
+   not transcribe, and do not fill a gap. Dates already in that file are the archive — leave
+   them. A missing Friday stays missing.
+5. Worked examples import `DEFAULT_*_AUD_PER_L` from this module — recalculate any
    dollar results that no longer match the new price.
-5. Pages that interpolate `SOURCE_REPORT` / `FIVE_CITY_AVERAGE` update themselves. Search
-   for leftover hardcoded dates (`19 August 2026`) or cpl figures before merging.
-6. Set `CalcReviewedBy` / methodology `lastUpdated` on pages you actually reviewed.
-7. Run `npm test` and `npm run check:accc`. Then `npm run build`.
+6. Pages that interpolate `SOURCE_REPORT` / `FIVE_CITY_AVERAGE` update themselves. Search
+   for leftover hardcoded dates or cpl figures before merging. Hits inside
+   `src/lib/fuel-price-timeline.ts` are the archive from step 4, not stale copy.
+7. Set `CalcReviewedBy` / methodology `lastUpdated` on pages you actually reviewed.
+8. Run `npm test` and `npm run check:accc`. Then `npm run build`.
 
 ## Cadence guard
 

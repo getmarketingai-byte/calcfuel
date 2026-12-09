@@ -1,6 +1,13 @@
 "use client";
 
 import { track } from "@vercel/analytics";
+import {
+  INTEREST_EVENT,
+  assertNonPersonal,
+  type InterestAnswer,
+  type InterestOffer,
+  type InterestParams,
+} from "./interest-probe";
 
 declare global {
   interface Window {
@@ -142,4 +149,19 @@ export function trackQuizComplete(tool: string, score: number) {
 
 export function trackEvent(name: string, props?: AnalyticsParams) {
   dual(name, props);
+}
+
+/** Interest test on the boat and towing calculators. No price, plan, or personal data. */
+export function trackInterestPromptShown(offer: InterestOffer) {
+  dual(INTEREST_EVENT.shown, { offer });
+}
+
+export function trackInterestPromptAnswered(offer: InterestOffer, answer: InterestAnswer) {
+  dual(INTEREST_EVENT.answered, { offer, answer });
+}
+
+export function trackInterestFigureContributed(offer: InterestOffer, fields: InterestParams) {
+  const params: AnalyticsParams = { offer, ...fields };
+  assertNonPersonal(params);
+  dual(INTEREST_EVENT.contributed, params);
 }

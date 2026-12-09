@@ -15,6 +15,7 @@ import RelatedGuides from "@/components/RelatedGuides";
 import CalculatorJsonLd from "@/components/CalculatorJsonLd";
 import CalcReviewedBy from "@/components/CalcReviewedBy";
 import TowingFuelCalc from "./TowingFuelCalc";
+import InterestProbe from "@/components/InterestProbe";
 
 /** Hourly ISR so curl-visible ages and stale flags stay within an hour of request time. */
 export const revalidate = 3600;
@@ -127,6 +128,11 @@ export default function TowingFuelCostPage() {
       </AnswerFirst>
       <CalcReviewedBy path="/calculators/towing-fuel-cost-calculator" />
       <TowingFuelCalc />
+      <InterestProbe
+        offer="towing"
+        heading="Would your own towing figure be more useful?"
+        lede="The trailer options in this calculator are published presets. They are not a measurement of extra fuel use for your own vehicle and trailer."
+      />
       <AdSenseUnit slot="3651327789" format="auto" style={{ minHeight: 250 }} className="my-8" />
 
       <article className="prose max-w-none mt-4">

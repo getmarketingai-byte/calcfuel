@@ -204,6 +204,38 @@ describe("shape and speed move the optional estimate", () => {
     expect(lower.towingFuel).toBeLessThan(preset.towingFuel);
   });
 
+  it("keeps the adjusted full-height estimate inside the published band, away from the low end", () => {
+    const price = 2.44;
+    const input = {
+      unit: "metric" as const,
+      distance: 450,
+      baseEfficiency: 10.5,
+      fuelPrice: price,
+    };
+    const preset = calculateTowingTrip({ ...input, penaltyPercent: CARAVAN.penaltyPercent })!;
+    expect(preset.towingCost).toBeCloseTo(161.41, 2);
+
+    for (const [speed, midCost] of [
+      [110, 175.16],
+      [90, 156.27],
+    ] as const) {
+      const adjustment = caravanAdjustment("full-height", speed)!;
+      const mid = calculateTowingTrip({ ...input, penaltyPercent: adjustment.penaltyPercent })!;
+      const low = calculateTowingTrip({
+        ...input,
+        penaltyPercent: adjustment.lowPenaltyPercent,
+      })!;
+      const high = calculateTowingTrip({
+        ...input,
+        penaltyPercent: adjustment.highPenaltyPercent,
+      })!;
+      expect(mid.towingCost).toBeCloseTo(midCost, 2);
+      expect(mid.towingCost).toBeGreaterThan(low.towingCost);
+      expect(mid.towingCost).toBeLessThan(high.towingCost);
+      expect(mid.towingCost.toFixed(2)).not.toBe(low.towingCost.toFixed(2));
+    }
+  });
+
   it("leaves the central caravan penalty on the preset at 100 km/h with no shape", () => {
     const atReference = caravanAdjustment(null, 100)!;
     expect(atReference.active).toBe(true);

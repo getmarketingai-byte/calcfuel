@@ -92,52 +92,42 @@ function ShapeSpeedResult({
           tone="info"
         />
         <ResultCard
-          label={sourcedRange ? "With towing (range)" : "With towing (adjusted)"}
-          value={
-            sourcedRange
-              ? moneyRange(range.low.towingCost, range.high.towingCost)
-              : `about $${Math.round(result.towingCost)}`
-          }
+          label="With towing"
+          value={`$${result.towingCost.toFixed(2)}`}
           hint={
             sourcedRange
-              ? amountRange(range.low.towingFuel, range.high.towingFuel, fuelUnit)
-              : `about ${Math.round(result.towingFuel)} ${fuelUnit}`
+              ? `${result.towingFuel.toFixed(1)} ${fuelUnit} · published range ${moneyRange(range.low.towingCost, range.high.towingCost)}`
+              : `${result.towingFuel.toFixed(1)} ${fuelUnit}`
           }
           tone="primary"
         />
       </ResultGrid>
       <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-gray-700 dark:text-gray-300">
-        {sourcedRange ? (
-          <p>
-            Towing adds {moneyRange(range.low.extraCost, range.high.extraCost)} (
-            {amountRange(range.low.extraFuel, range.high.extraFuel, fuelUnit)}). That is +
-            {formatTowingPercent(adjustment.lowPenaltyPercent)}% to +
-            {formatTowingPercent(adjustment.highPenaltyPercent)}% more fuel than unloaded
-            {unit === "metric" ? (
-              <>
-                , about{" "}
-                {amountRange(
-                  range.low.effectiveLPer100km,
-                  range.high.effectiveLPer100km,
-                  "L/100km"
-                )}{" "}
-                while towing
-              </>
-            ) : null}
-            .
-          </p>
-        ) : (
-          <p>
-            About ${Math.round(result.extraCost)} extra ({Math.round(result.extraFuel)} {fuelUnit}), +
-            {formatTowingPercent(adjustment.penaltyPercent)}% after shape and speed
-            {unit === "metric" ? (
-              <>
-                . About {result.effectiveLPer100km.toFixed(0)} L/100km while towing
-              </>
-            ) : null}
-            .
-          </p>
-        )}
+        <p>
+          Towing adds{" "}
+          <strong className="text-red-600 dark:text-red-400">
+            ${result.extraCost.toFixed(2)}
+          </strong>{" "}
+          ({result.extraFuel.toFixed(1)} {fuelUnit}) — a{" "}
+          <strong>{formatTowingPercent(adjustment.penaltyPercent)}% fuel penalty</strong> after
+          shape and speed
+          {unit === "metric" ? (
+            <>
+              . Effective use while towing:{" "}
+              <strong>{result.effectiveLPer100km.toFixed(1)} L/100km</strong>
+            </>
+          ) : null}
+          .
+          {sourcedRange ? (
+            <>
+              {" "}
+              Published range {moneyRange(range.low.towingCost, range.high.towingCost)} (
+              {amountRange(range.low.towingFuel, range.high.towingFuel, fuelUnit)}), +
+              {formatTowingPercent(adjustment.lowPenaltyPercent)}% to +
+              {formatTowingPercent(adjustment.highPenaltyPercent)}%.
+            </>
+          ) : null}
+        </p>
       </div>
       <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-4 text-sm text-gray-700 dark:text-gray-300">
         <p className="font-semibold text-gray-900 dark:text-white">Assumptions</p>
@@ -399,8 +389,9 @@ export default function TowingFuelCalc() {
             </p>
             {range ? (
               <p>
-                With a shape or a speed set, that single penalty is replaced by the range shown with
-                the result. The preset remains the anchor. The lines under the result are the assumptions.
+                With a shape or a speed set, the towing figure is the selected preset adjusted for
+                those inputs. The published range for that preset sits around it. The lines under the
+                result are the assumptions.
               </p>
             ) : null}
           </Methodology>
@@ -482,7 +473,7 @@ export default function TowingFuelCalc() {
         </legend>
         <p className="text-sm text-gray-700 dark:text-gray-300">
           Leave both unset and the result stays the published preset. Choose a shape or a speed and
-          the estimate uses those inputs and shows a range.
+          the result is that preset adjusted for those inputs, with the published range around it.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectGroup

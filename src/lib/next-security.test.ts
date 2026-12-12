@@ -130,6 +130,45 @@ describe("installed Next.js security release", () => {
   });
 });
 
+describe("dev dependency advisory floor", () => {
+  it("installs cross-spawn above the 7.0.0–7.1.0 advisories", () => {
+    expect(atLeast(installedVersion("node_modules/cross-spawn/package.json"), [7, 1, 1])).toBe(true);
+    expect(atLeast("7.1.0", [7, 1, 1])).toBe(false);
+  });
+
+  it("installs vite above the 8.2.0–8.2.3 advisories", () => {
+    expect(atLeast(installedVersion("node_modules/vite/package.json"), [8, 2, 4])).toBe(true);
+    expect(atLeast("8.2.2", [8, 2, 4])).toBe(false);
+    expect(atLeast("8.2.3", [8, 2, 4])).toBe(false);
+  });
+
+  it("installs vitest and its mocker above the moderate advisories", () => {
+    const vitestVersion = installedVersion("node_modules/vitest/package.json");
+    expect(atLeast(vitestVersion, [4, 1, 12])).toBe(true);
+    expect(parseRelease(vitestVersion)[0]).toBe(4);
+    expect(atLeast(installedVersion("node_modules/@vitest/mocker/package.json"), [4, 1, 12])).toBe(true);
+    expect(atLeast("4.1.11", [4, 1, 12])).toBe(false);
+  });
+
+  it("installs the typescript-eslint minimatch above 11.0.7", () => {
+    expect(
+      atLeast(
+        installedVersion(
+          "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch/package.json",
+        ),
+        [11, 0, 8],
+      ),
+    ).toBe(true);
+    expect(atLeast("11.0.7", [11, 0, 8])).toBe(false);
+  });
+
+  it("keeps Next.js on 16.5.x", () => {
+    const [major, minor] = parseRelease(installedVersion("node_modules/next/package.json"));
+    expect(major).toBe(16);
+    expect(minor).toBe(5);
+  });
+});
+
 describe("dynamic Open Graph route", () => {
   it("keeps request-controlled ImageResponse on the Edge runtime", () => {
     const source = readFileSync(resolve(process.cwd(), "src/app/api/og/route.tsx"), "utf8");

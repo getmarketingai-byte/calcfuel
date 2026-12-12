@@ -1,9 +1,21 @@
 import { NextResponse } from "next/server";
+import {
+  SUBSCRIBE_LIMIT,
+  clientRateLimitKey,
+  rateLimit,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
 
 const MAILERLITE_API_KEY = process.env.MAILERLITE_API_KEY!;
 const MAILERLITE_GROUP_ID = "185339792113796232";
 
 export async function POST(request: Request) {
+  const decision = await rateLimit({
+    key: clientRateLimitKey(request, "subscribe"),
+    ...SUBSCRIBE_LIMIT,
+  });
+  if (!decision.allowed) return rateLimitResponse(decision.retryAfterSeconds);
+
   try {
     const { email, name } = await request.json();
 

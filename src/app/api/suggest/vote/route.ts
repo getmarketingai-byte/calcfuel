@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
 import { hashEmail, isValidEmail } from "@/lib/suggest/email";
+import {
+  VOTE_LIMIT,
+  clientRateLimitKey,
+  rateLimit,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
 import { getRedis, upvoteSuggestion } from "@/lib/suggest/redis";
 
 export async function POST(request: Request) {
+  const decision = await rateLimit({
+    key: clientRateLimitKey(request, "suggest-vote"),
+    ...VOTE_LIMIT,
+  });
+  if (!decision.allowed) return rateLimitResponse(decision.retryAfterSeconds);
+
   try {
     const body = await request.json();
     const { id, email, website } = body as Record<string, unknown>;

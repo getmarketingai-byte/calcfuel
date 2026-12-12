@@ -8,6 +8,12 @@ import {
   setGithubIssueNumber,
 } from "@/lib/suggest/redis";
 import { SUGGEST_CATEGORIES } from "@/lib/suggest/types";
+import {
+  SUGGEST_LIMIT,
+  clientRateLimitKey,
+  rateLimit,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
 
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;
@@ -26,6 +32,12 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const decision = await rateLimit({
+    key: clientRateLimitKey(request, "suggest"),
+    ...SUGGEST_LIMIT,
+  });
+  if (!decision.allowed) return rateLimitResponse(decision.retryAfterSeconds);
+
   try {
     const body = await request.json();
     const {

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
+import { blueskyAppPassword } from "@/lib/bluesky-password";
 import { isCronAuthorized } from "@/lib/cron-auth";
 
 const BSKY_IDENTIFIER = "calcfuel.com";
-const BSKY_APP_PASSWORD = "i26z-tefz-zr3p-fo2i";
 const BSKY_PDS = "https://bsky.social";
 
 const MAX_REPLIES_PER_RUN = 5;
@@ -79,10 +79,11 @@ interface BskySession {
 }
 
 async function createSession(): Promise<BskySession> {
+  const password = blueskyAppPassword();
   const res = await fetch(`${BSKY_PDS}/xrpc/com.atproto.server.createSession`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier: BSKY_IDENTIFIER, password: BSKY_APP_PASSWORD }),
+    body: JSON.stringify({ identifier: BSKY_IDENTIFIER, password }),
   });
   if (!res.ok) throw new Error(`Bluesky auth failed: ${res.status}`);
   return res.json();

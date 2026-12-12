@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import sitemap from "@/app/sitemap";
+import { isCronAuthorized } from "@/lib/cron-auth";
 
 const KEY = "4ffeb175-8807-4752-b2a9-2055590b5586";
 const HOST = "calcfuel.com";
@@ -17,15 +18,19 @@ function urlList(): string[] {
   return sitemap().map((entry) => String(entry.url));
 }
 
-export async function GET() {
-  return submitToIndexNow();
+export async function GET(request: Request) {
+  return submitToIndexNow(request);
 }
 
-export async function POST() {
-  return submitToIndexNow();
+export async function POST(request: Request) {
+  return submitToIndexNow(request);
 }
 
-async function submitToIndexNow() {
+async function submitToIndexNow(request: Request) {
+  if (!isCronAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const urls = urlList();
   const body = {
     host: HOST,

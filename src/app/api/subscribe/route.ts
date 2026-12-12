@@ -6,7 +6,6 @@ import {
   rateLimitResponse,
 } from "@/lib/rate-limit";
 
-const MAILERLITE_API_KEY = process.env.MAILERLITE_API_KEY!;
 const MAILERLITE_GROUP_ID = "185339792113796232";
 
 export async function POST(request: Request) {
@@ -23,6 +22,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Valid email required" }, { status: 400 });
     }
 
+    const apiKey = process.env.MAILERLITE_API_KEY;
+    if (!apiKey) {
+      console.error("[subscribe] MAILERLITE_API_KEY is not set");
+      return NextResponse.json({ error: "Subscription unavailable" }, { status: 503 });
+    }
+
     const body: Record<string, unknown> = {
       email: email.trim().toLowerCase(),
       groups: [MAILERLITE_GROUP_ID],
@@ -34,7 +39,7 @@ export async function POST(request: Request) {
     const res = await fetch("https://connect.mailerlite.com/api/subscribers", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${MAILERLITE_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         Accept: "application/json",
       },

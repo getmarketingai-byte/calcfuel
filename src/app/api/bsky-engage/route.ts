@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
+import { isCronAuthorized } from "@/lib/cron-auth";
 
 const BSKY_IDENTIFIER = "calcfuel.com";
 const BSKY_APP_PASSWORD = "i26z-tefz-zr3p-fo2i";
 const BSKY_PDS = "https://bsky.social";
-const CRON_SECRET = process.env.CRON_SECRET;
 
 const MAX_REPLIES_PER_RUN = 5;
 const MAX_POST_AGE_HOURS = 48;
@@ -204,8 +204,7 @@ async function postReply(
 // ── Handler ──────────────────────────────────────────────────────────────────
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

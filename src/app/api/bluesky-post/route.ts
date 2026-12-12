@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentPost, getCurrentPostIndex, POSTS } from "@/lib/bluesky-posts";
+import { isCronAuthorized } from "@/lib/cron-auth";
 
 const BSKY_IDENTIFIER = "calcfuel.com";
 const BSKY_APP_PASSWORD = "i26z-tefz-zr3p-fo2i";
@@ -7,8 +8,6 @@ const BSKY_PDS = "https://bsky.social";
 
 const MASTODON_INSTANCE = "https://techhub.social";
 const MASTODON_TOKEN = process.env.MASTODON_ACCESS_TOKEN;
-
-const CRON_SECRET = process.env.CRON_SECRET;
 
 // ── Bluesky ──────────────────────────────────────────────────────────────────
 
@@ -142,8 +141,7 @@ async function publishMastodonPost(text: string, link?: string) {
 // ── Handler ───────────────────────────────────────────────────────────────────
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
